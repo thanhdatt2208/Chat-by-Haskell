@@ -1,0 +1,60 @@
+cabal-version: 2.2
+name: lambdalink
+version: 0.1.0.0
+synopsis: A concurrent Haskell-based real-time chat and file sharing system
+description: LambdaLink provides real-time chat, file sharing with chunking, and cloud-ready deployment using advanced Haskell concurrency primitives.
+homepage: https://github.com/LofizDev/LambdaLink
+license: MIT
+license-file: LICENSE
+author: LofizDev
+maintainer: dev@lofiz.com
+copyright: 2024 LofizDev
+category: Network
+build-type: Simple
+
+common warnings
+    ghc-options: -Wall
+
+executable lambdalink
+    import: warnings
+    main-is: Main.hs
+    hs-source-dirs: src
+    other-modules:
+        LambdaLink.Server,
+        LambdaLink.Chat,
+        LambdaLink.File,
+        LambdaLink.Auth,
+        LambdaLink.Types,
+        LambdaLink.Config
+    build-depends:
+        base >= 4.16 && < 5,
+        aeson >= 1.5 && < 3,
+        async >= 2.2 && < 3,
+        bytestring >= 0.10 && < 1,
+        containers >= 0.6 && < 1,
+        directory >= 1.3 && < 2,
+        filepath >= 1.4 && < 2,
+        http-types >= 0.12 && < 1,
+        network >= 3.1 && < 4,
+        scotty >= 0.12 && < 1,
+        stm >= 2.5 && < 3,
+        text >= 1.2 && < 3,
+        time >= 1.9 && < 2,
+        transformers >= 0.5 && < 1,
+        uuid >= 1.3 && < 2,
+        wai >= 3.2 && < 4,
+        wai-cors >= 0.2 && < 1,
+        wai-websockets >= 3.0 && < 4,
+        warp >= 3.3 && < 4,
+        websockets >= 0.12 && < 1,
+        yaml >= 0.11 && < 1,
+        base64-bytestring >= 1.0 && < 2,
+        cryptonite >= 0.25 && < 1,
+        memory >= 0.14 && < 1
+    default-language: Haskell2010
+    default-extensions:
+        OverloadedStrings,
+        DeriveGeneric,
+        DeriveAnyClass,
+        RecordWildCards,
+        LambdaCase

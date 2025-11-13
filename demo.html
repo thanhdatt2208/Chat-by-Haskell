@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔗 LambdaLink Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-900 to-purple-900 min-h-screen">
+    <div id="app" class="container mx-auto p-4">
+        <!-- Login Screen -->
+        <div id="loginScreen" class="flex items-center justify-center min-h-screen">
+            <div class="bg-white p-8 rounded-lg shadow-xl w-96">
+                <h1 class="text-3xl font-bold text-center mb-8 text-gray-800">
+                    🔗 LambdaLink Demo
+                </h1>
+                <p class="text-center text-gray-600 mb-6">
+                    Concurrent Chat System Demo
+                </p>
+                <div class="space-y-4">
+                    <input 
+                        type="text" 
+                        id="usernameInput"
+                        placeholder="Enter your username"
+                        class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <button 
+                        onclick="login()"
+                        class="w-full bg-blue-600 text-white p-3 rounded-lg hover:bg-blue-700 transition duration-200"
+                    >
+                        Join Chat
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Screen -->
+        <div id="chatScreen" class="hidden">
+            <div class="bg-white rounded-lg shadow-xl overflow-hidden">
+                <!-- Header -->
+                <div class="bg-blue-600 text-white p-4">
+                    <h2 class="text-xl font-bold">LambdaLink Chat - General Room</h2>
+                    <p class="text-blue-100">Connected as: <span id="currentUser"></span></p>
+                </div>
+
+                <!-- Messages -->
+                <div id="messages" class="h-96 overflow-y-auto p-4 space-y-3 bg-gray-50">
+                    <div class="text-center text-gray-500 italic">
+                        Welcome to LambdaLink! Start chatting...
+                    </div>
+                </div>
+
+                <!-- Input -->
+                <div class="p-4 border-t bg-white">
+                    <div class="flex space-x-2">
+                        <input 
+                            type="text" 
+                            id="messageInput"
+                            placeholder="Type your message..."
+                            class="flex-1 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            onkeypress="if(event.key==='Enter') sendMessage()"
+                        />
+                        <button 
+                            onclick="sendMessage()"
+                            class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition duration-200"
+                        >
+                            Send
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status -->
+            <div class="mt-4 text-center">
+                <span id="status" class="text-white bg-green-500 px-3 py-1 rounded-full text-sm">
+                    Connected
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let currentUser = null;
+
+        function login() {
+            const username = document.getElementById('usernameInput').value.trim();
+            if (!username) {
+                alert('Please enter a username');
+                return;
+            }
+
+            // Connect to WebSocket
+            ws = new WebSocket('ws://localhost:8765');
+            
+            ws.onopen = () => {
+                console.log('Connected to LambdaLink server');
+                // Send login message
+                ws.send(JSON.stringify({loginUsername: username}));
+            };
+
+            ws.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                handleServerMessage(message);
+            };
+
+            ws.onclose = () => {
+                updateStatus('Disconnected', 'red');
+                console.log('Disconnected from server');
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                alert('Failed to connect to server. Make sure the Python server is running on port 8765.');
+            };
+        }
+
+        function handleServerMessage(message) {
+            console.log('Received:', message);
+
+            switch (message.tag) {
+                case 'LoginResponse':
+                    currentUser = message.contents.loginUser;
+                    document.getElementById('currentUser').textContent = currentUser.userName;
+                    showChatScreen();
+                    break;
+
+                case 'NewMessage':
+                    displayMessage(message.contents);
+                    break;
+
+                case 'UserJoined':
+                    const [roomId, user] = message.contents;
+                    displaySystemMessage(`${user.userName} joined the chat`);
+                    break;
+
+                case 'UserLeft':
+                    const [leftRoomId, userId] = message.contents;
+                    displaySystemMessage(`User left the chat`);
+                    break;
+            }
+        }
+
+        function showChatScreen() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('chatScreen').classList.remove('hidden');
+            updateStatus('Connected', 'green');
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const content = input.value.trim();
+            
+            if (!content || !ws) return;
+
+            const message = {
+                tag: 'SendMessage',
+                contents: ['general', content]
+            };
+
+            ws.send(JSON.stringify(message));
+            input.value = '';
+        }
+
+        function displayMessage(message) {
+            const messagesDiv = document.getElementById('messages');
+            const messageEl = document.createElement('div');
+            messageEl.className = 'bg-white p-3 rounded-lg shadow-sm';
+            
+            const time = new Date(message.messageTimestamp).toLocaleTimeString();
+            messageEl.innerHTML = `
+                <div class="flex items-center space-x-2 mb-1">
+                    <span class="font-semibold text-gray-800">${message.messageFrom.userName}</span>
+                    <span class="text-xs text-gray-500">${time}</span>
+                </div>
+                <p class="text-gray-700">${message.messageContent}</p>
+            `;
+            
+            messagesDiv.appendChild(messageEl);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function displaySystemMessage(text) {
+            const messagesDiv = document.getElementById('messages');
+            const messageEl = document.createElement('div');
+            messageEl.className = 'text-center text-gray-500 italic text-sm';
+            messageEl.textContent = text;
+            
+            messagesDiv.appendChild(messageEl);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function updateStatus(text, color) {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = text;
+            statusEl.className = `text-white bg-${color}-500 px-3 py-1 rounded-full text-sm`;
+        }
+
+        // Handle Enter key in username input
+        document.getElementById('usernameInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                login();
+            }
+        });
+    </script>
+</body>
+</html>

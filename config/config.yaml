@@ -1,0 +1,9 @@
+server:
+  port: 8080
+  host: "localhost"
+  maxConnections: 1000
+
+file:
+  uploadDir: "./uploads"
+  maxSize: 104857600  # 100MB in bytes
+  chunkSize: 65536    # 64KB in bytes

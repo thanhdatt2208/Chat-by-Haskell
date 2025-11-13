@@ -1,0 +1,60 @@
+services:
+  lambdalink:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - LAMBDALINK_HOST=0.0.0.0
+      - LAMBDALINK_PORT=8080
+      - LAMBDALINK_UPLOAD_DIR=/app/uploads
+    volumes:
+      - uploads_data:/app/uploads
+      - ./config:/app/config:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      - redis
+      - minio
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+
+  minio:
+    image: minio/minio:latest
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=lambdalink
+      - MINIO_ROOT_PASSWORD=lambdalink123
+    volumes:
+      - minio_data:/data
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend/build:/usr/share/nginx/html:ro
+    depends_on:
+      - lambdalink
+    restart: unless-stopped
+
+volumes:
+  uploads_data:
+  redis_data:
+  minio_data:
